@@ -292,12 +292,7 @@ public class ExoPlayerEngine private constructor(
         )
 
     private val ExoAudiobookPlayer.engineState: AudioEngine.State get() =
-        when (this.playbackState) {
-            Player.STATE_READY -> AudioEngine.State.Ready
-            Player.STATE_BUFFERING -> AudioEngine.State.Buffering
-            Player.STATE_ENDED -> AudioEngine.State.Ended
-            else -> AudioEngine.State.Failure(playerError!!.toError())
-        }
+        engineState(playbackState, playerError) { it.toError() }
 
     @OptIn(InternalReadiumApi::class)
     private fun ExoPlaybackException.toError(): Error {
@@ -315,3 +310,17 @@ public class ExoPlayerEngine private constructor(
         }
     }
 }
+
+@OptIn(ExperimentalReadiumApi::class)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+internal fun engineState(
+    playbackState: Int,
+    playerError: ExoPlaybackException?,
+    toError: (ExoPlaybackException) -> AudioEngine.Error,
+): AudioEngine.State =
+    when (playbackState) {
+        Player.STATE_READY -> AudioEngine.State.Ready
+        Player.STATE_BUFFERING -> AudioEngine.State.Buffering
+        Player.STATE_ENDED -> AudioEngine.State.Ended
+        else -> AudioEngine.State.Failure(toError(playerError!!))
+    }
