@@ -766,7 +766,10 @@ internal class R2WebView(context: Context, attrs: AttributeSet) : R2BasicWebView
                             currentPage = mCurItem,
                             initialVelocity = mInitialVelocity ?: 0,
                             currentVelocity = velocity,
-                            deltaX = totalDelta
+                            deltaX = totalDelta,
+                            flingDistance = mFlingDistance,
+                            minimumVelocity = mMinimumVelocity,
+                            pageWidth = getClientWidth() ?: 0
                         )
 
                         when {
@@ -859,27 +862,6 @@ internal class R2WebView(context: Context, attrs: AttributeSet) : R2BasicWebView
         }
 
         return lastItem
-    }
-
-    private fun determineTargetPage(
-        currentPage: Int,
-        initialVelocity: Int,
-        currentVelocity: Int,
-        deltaX: Int,
-    ): Int {
-        // If the initialVelocity and currentVelocity don't have the same sign, it means the user
-        // reversed the drag direction. In which case we consider this as a cancellation.
-        val isCancelled = (initialVelocity * currentVelocity) <= 0
-
-        return if (!isCancelled && abs(deltaX) > mFlingDistance && abs(currentVelocity) > mMinimumVelocity) {
-            if (currentVelocity >= 0) {
-                currentPage - 1
-            } else {
-                currentPage + 1
-            }
-        } else {
-            currentPage
-        }
     }
 
     private fun onSecondaryPointerUp(ev: MotionEvent) {
@@ -1145,3 +1127,34 @@ private fun MotionEvent.safeGetY(pointerIndex: Int): Float =
     } catch (e: IllegalArgumentException) {
         0F
     }
+
+/**
+ * The page a horizontal drag released at [deltaX] pixels settles on.
+ *
+ * A fling (same direction from start to release, far and fast enough) turns
+ * in the direction of the release velocity. A drag that the user reversed
+ * stays on [currentPage]. Otherwise, a drag past half of [pageWidth] turns in
+ * the drag direction: a release with no velocity, such as a pause before the
+ * finger lifts, is not a reversal.
+ */
+internal fun determineTargetPage(
+    currentPage: Int,
+    initialVelocity: Int,
+    currentVelocity: Int,
+    deltaX: Int,
+    flingDistance: Int,
+    minimumVelocity: Int,
+    pageWidth: Int,
+): Int {
+    val isReversed = initialVelocity.toLong() * currentVelocity < 0
+    val isFling = initialVelocity.toLong() * currentVelocity > 0 &&
+        abs(deltaX) > flingDistance && abs(currentVelocity) > minimumVelocity
+
+    return when {
+        isFling -> if (currentVelocity >= 0) currentPage - 1 else currentPage + 1
+        isReversed -> currentPage
+        pageWidth > 0 && abs(deltaX) * 2 > pageWidth ->
+            if (deltaX > 0) currentPage - 1 else currentPage + 1
+        else -> currentPage
+    }
+}
