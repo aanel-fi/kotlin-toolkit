@@ -1133,9 +1133,12 @@ private fun MotionEvent.safeGetY(pointerIndex: Int): Float =
  *
  * A fling (same direction from start to release, far and fast enough) turns
  * in the direction of the release velocity. A drag that the user reversed
- * stays on [currentPage]. Otherwise, a drag past half of [pageWidth] turns in
- * the drag direction: a release with no velocity, such as a pause before the
- * finger lifts, is not a reversal.
+ * stays on [currentPage]: its release velocity has the other sign than its
+ * start velocity, or it is faster than [minimumVelocity] against [deltaX].
+ * The start velocity is often 0, so the second test catches a flick back.
+ * Otherwise, a drag past half of [pageWidth] turns in the drag direction: a
+ * release with no velocity, such as a pause before the finger lifts, is not
+ * a reversal.
  */
 internal fun determineTargetPage(
     currentPage: Int,
@@ -1146,7 +1149,8 @@ internal fun determineTargetPage(
     minimumVelocity: Int,
     pageWidth: Int,
 ): Int {
-    val isReversed = initialVelocity.toLong() * currentVelocity < 0
+    val isReversed = initialVelocity.toLong() * currentVelocity < 0 ||
+        (deltaX.toLong() * currentVelocity < 0 && abs(currentVelocity) > minimumVelocity)
     val isFling = initialVelocity.toLong() * currentVelocity > 0 &&
         abs(deltaX) > flingDistance && abs(currentVelocity) > minimumVelocity
 

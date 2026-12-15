@@ -38,6 +38,21 @@ class DetermineTargetPageTest {
     fun `a drag with no velocity at all turns when it passes half the page`() {
         assertEquals(4, target(initialVelocity = 0, currentVelocity = 0, deltaX = 541))
         assertEquals(5, target(initialVelocity = 0, currentVelocity = 0, deltaX = 540))
+        assertEquals(4, target(initialVelocity = 0, currentVelocity = 500, deltaX = 648))
+        assertEquals(5, target(initialVelocity = 0, currentVelocity = 500, deltaX = 300))
+    }
+
+    @Test
+    fun `a flick back after a drag past half the page stays on the page`() {
+        assertEquals(5, target(initialVelocity = 0, currentVelocity = -2000, deltaX = 648))
+        assertEquals(5, target(initialVelocity = 0, currentVelocity = 2000, deltaX = -648))
+    }
+
+    @Test
+    fun `a slow movement back at the release does not cancel a drag past half the page`() {
+        assertEquals(4, target(initialVelocity = 0, currentVelocity = -300, deltaX = 648))
+        assertEquals(4, target(initialVelocity = 0, currentVelocity = -1050, deltaX = 648))
+        assertEquals(5, target(initialVelocity = 0, currentVelocity = -1051, deltaX = 648))
     }
 
     @Test
