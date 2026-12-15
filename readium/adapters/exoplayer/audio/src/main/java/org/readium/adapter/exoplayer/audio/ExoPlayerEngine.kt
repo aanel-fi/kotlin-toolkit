@@ -12,6 +12,7 @@ import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.datasource.DataSource
@@ -292,12 +293,7 @@ public class ExoPlayerEngine private constructor(
         )
 
     private val ExoAudiobookPlayer.engineState: AudioEngine.State get() =
-        when (this.playbackState) {
-            Player.STATE_READY -> AudioEngine.State.Ready
-            Player.STATE_BUFFERING -> AudioEngine.State.Buffering
-            Player.STATE_ENDED -> AudioEngine.State.Ended
-            else -> AudioEngine.State.Failure(playerError!!.toError())
-        }
+        engineState(playbackState, playerError) { it.toError() }
 
     @OptIn(InternalReadiumApi::class)
     private fun ExoPlaybackException.toError(): Error {
@@ -315,3 +311,27 @@ public class ExoPlayerEngine private constructor(
         }
     }
 }
+
+@OptIn(ExperimentalReadiumApi::class)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+internal fun engineState(
+    playbackState: Int,
+    playerError: ExoPlaybackException?,
+    toError: (ExoPlaybackException) -> AudioEngine.Error,
+): AudioEngine.State =
+    when (playbackState) {
+        Player.STATE_READY -> AudioEngine.State.Ready
+        Player.STATE_BUFFERING -> AudioEngine.State.Buffering
+        Player.STATE_ENDED -> AudioEngine.State.Ended
+        // Media3 can report STATE_IDLE with no error: after an application-side
+        // stop with an error, the playback thread's acknowledgement replaces the
+        // PlaybackInfo with one whose error is null.
+        else -> AudioEngine.State.Failure(
+            toError(
+                playerError ?: ExoPlaybackException.createForUnexpected(
+                    IllegalStateException("The player is idle with no error."),
+                    PlaybackException.ERROR_CODE_UNSPECIFIED
+                )
+            )
+        )
+    }
