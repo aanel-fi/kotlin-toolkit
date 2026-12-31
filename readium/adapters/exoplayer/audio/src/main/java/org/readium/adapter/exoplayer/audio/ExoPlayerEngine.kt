@@ -19,6 +19,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -69,9 +70,10 @@ public class ExoPlayerEngine private constructor(
             initialIndex: Int,
             initialPosition: Duration,
             initialPreferences: ExoPlayerPreferences,
+            mediaSourceFactory: MediaSource.Factory = DefaultMediaSourceFactory(dataSourceFactory),
         ): ExoPlayerEngine {
             val exoPlayer = ExoPlayer.Builder(application)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                .setMediaSourceFactory(mediaSourceFactory)
                 .setAudioAttributes(
                     AudioAttributes.Builder()
                         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
