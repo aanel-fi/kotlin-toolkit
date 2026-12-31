@@ -9,6 +9,8 @@
 package org.readium.adapter.exoplayer.audio
 
 import android.app.Application
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import org.readium.navigator.media.audio.AudioEngineProvider
@@ -29,6 +31,10 @@ import org.readium.r2.shared.util.Try
  * the navigator for some preferences.
  *
  * Pass an [ExoPlayerCacheProvider] to enable caching of remote resources.
+ *
+ * Pass a [MediaSource.Factory] to load the reading order items yourself, for example to stream HLS
+ * or DRM-protected audio. It receives the URLs of the reading order links. The resources are then
+ * not read through the [Publication], and [cacheProvider] is not used.
  */
 @ExperimentalReadiumApi
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -38,6 +44,7 @@ public class ExoPlayerEngineProvider(
     private val cacheProvider: ExoPlayerCacheProvider? = null,
     private val defaults: ExoPlayerDefaults = ExoPlayerDefaults(),
     private val configuration: ExoPlayerEngine.Configuration = ExoPlayerEngine.Configuration(),
+    private val mediaSourceFactory: MediaSource.Factory? = null,
 ) : AudioEngineProvider<ExoPlayerSettings, ExoPlayerPreferences, ExoPlayerPreferencesEditor> {
 
     override suspend fun createEngine(
@@ -72,7 +79,8 @@ public class ExoPlayerEngineProvider(
             configuration = configuration,
             initialIndex = initialIndex,
             initialPosition = initialPosition,
-            initialPreferences = initialPreferences
+            initialPreferences = initialPreferences,
+            mediaSourceFactory = mediaSourceFactory ?: DefaultMediaSourceFactory(dataSourceFactory)
         )
 
         return Try.success(engine)
